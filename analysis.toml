@@ -1,0 +1,306 @@
+# All model, validation and uncertainty settings live in this file.
+# The predictor names form a portable schema. Match your external table to
+# that schema or edit these lists in your private configuration.
+
+[data]
+participant_id = "participant_id"
+baseline = "baseline_lvef_percent"
+followup = "followup_lvef_percent"
+excluded_columns = []
+
+[thresholds]
+primary = 3.0
+secondary = 5.0
+
+[metrics]
+classification_cutoff = 0.5
+
+[cv]
+outer_folds = 5
+inner_folds = 3
+outer_seeds = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+inner_seed_base = 1000
+inner_repeat_stride = 10000
+
+[bootstrap]
+confidence_level = 0.95
+bootstrap_replicates = 2000
+refit_replicates = 500
+prediction_seed_base = 20261107
+refit_seed_base = 23000
+refit_outer_seed_base = 30000
+refit_inner_seed_base = 40000
+
+[execution]
+workers = 8
+threads_per_worker = 1
+
+[preprocessing]
+clinical_block = "clinical"
+max_missing_fraction = 0.40
+max_within_block_correlation = 0.95
+constant_tolerance = 1e-12
+margin_scale_floor = 1e-12
+pca_solver = "full"
+
+[preprocessing.ridge_ranker]
+C = 0.1
+class_weight = "balanced"
+solver = "lbfgs"
+max_iter = 5000
+tol = 1e-7
+
+[search.fixed_settings]
+inner_repeats = 0
+score_scale = "probability"
+
+[[search.fixed_settings.estimators]]
+family = "logistic"
+[search.fixed_settings.estimators.grid]
+class_weight = ["balanced"]
+solver = ["lbfgs"]
+max_iter = [2000]
+tol = [1e-7]
+
+[search.fixed_settings.estimator_grids_by_model]
+M1 = { C = [0.5] }
+M2 = { C = [0.5] }
+M3 = { C = [0.02] }
+M4 = { C = [0.02] }
+M5 = { C = [0.5] }
+M6 = { C = [0.02] }
+M7 = { C = [0.1] }
+
+[search.fixed]
+inner_repeats = 1
+inner_score = "mean_fold"
+selection_rule = "highest_score"
+near_best_tolerance = 0.0
+score_scale = "probability"
+
+[[search.fixed.estimators]]
+family = "logistic"
+[search.fixed.estimators.grid]
+C = [0.01, 0.03, 0.1, 0.3, 1.0, 3.0]
+class_weight = ["none", "balanced"]
+solver = ["lbfgs"]
+max_iter = [2000]
+tol = [1e-7]
+
+[search.nested]
+inner_repeats = 3
+inner_score = "pooled_repeat"
+selection_rule = "highest_score"
+near_best_tolerance = 0.0
+score_scale = "normalized_margin"
+rankers = ["anova", "univariate_auc", "ridge_coefficients"]
+feature_counts = [3, 5, 8, 12, 16]
+clinical_digital_quotas = [[3, 3], [3, 8], [5, 5], [6, 10], [8, 8], [8, 16]]
+pca_components = [3, 5]
+include_all = true
+
+[[search.nested.estimators]]
+family = "logistic"
+[search.nested.estimators.grid]
+C = [0.003, 0.03, 0.3, 3.0]
+class_weight = ["none", "balanced"]
+solver = ["lbfgs"]
+max_iter = [2000]
+tol = [1e-7]
+
+[[search.nested.estimators]]
+family = "lda"
+[search.nested.estimators.grid]
+solver = ["lsqr"]
+shrinkage = [0.5, 0.9]
+
+[search.regression]
+inner_repeats = 1
+inner_score = "mean_fold"
+selection_rule = "highest_score"
+near_best_tolerance = 0.0
+score_scale = "response"
+
+[[search.regression.estimators]]
+family = "ridge"
+[search.regression.estimators.grid]
+alpha = [100.0, 33.333333333333336, 10.0, 3.3333333333333335, 1.0, 0.3333333333333333]
+solver = ["cholesky"]
+
+
+[feature_blocks]
+clinical = [
+    "diabetes", "chronic_kidney_disease", "atrial_fibrillation", "pci_lad",
+    "multivessel_pci_indicator", "pci_lad_rca", "pci_rca", "inferior_infarction",
+    "inferior_and_posterior_infarction", "anterior_infarction", "anterior_and_inferior_infarction", "anterior_and_high_lateral_infarction",
+    "extensive_anterior_infarction", "body_mass", "height", "body_mass_index",
+    "weight", "age", "exertional_chest_discomfort", "no_active_inflammatory_or_thromboembolic_condition",
+    "no_severe_exercise_limiting_condition", "gad7", "phq9", "no_uncontrolled_acute_heart_failure",
+    "waist_circumference", "pittsburgh_sleep_quality_index", "septal_thickness", "pcsk9_inhibitor",
+    "sglt2_inhibitor", "wall_motion_score_index", "tricuspid_annular_systolic_velocity", "tricuspid_regurgitation_grade",
+    "beta_blocker", "systolic_blood_pressure", "diastolic_blood_pressure", "right_hand_grip_strength",
+    "breathing_depth", "lad_involvement", "lv_end_systolic_diameter", "lv_end_systolic_volume",
+    "lv_end_diastolic_volume", "left_hand_grip_strength", "ticagrelor", "clopidogrel",
+    "chest_circumference_inspiration", "chest_circumference_expiration", "chest_expansion", "activity_related_joint_pain",
+    "eq5d", "activity_level", "smoking_cessation_0_3_years", "smoking_cessation_0_5_years",
+    "smoking_cessation_1_year", "smoking_cessation_2_years", "smoking_cessation_3_years", "smoking_cessation_4_years",
+    "smoking_cessation_5_years", "renin_angiotensin_system_inhibitor", "statin", "other_renin_angiotensin_system_drug",
+    "valsartan", "sacubitril_valsartan", "arni_use", "pitavastatin",
+    "pravastatin", "rosuvastatin", "atorvastatin", "carvedilol",
+    "bisoprolol", "metoprolol",
+]
+first = [
+    "first__diastolic_baseline", "first__diastolic_end", "first__distance_times_body_mass", "first__mets",
+    "first__systolic_baseline", "first__systolic_end", "first__walk_count", "first__walk_distance",
+    "first__walk_speed", "first__post_test_score", "first__hr_baseline", "first__hr_end",
+    "first__hr_max", "first__hr_mean_during_walk", "first__hr_min", "first__hr_recovery1",
+    "first__hr_tachycardia_count", "first__hr_tachycardia_rate", "first__hrvti", "first__rr_baseline",
+    "first__rr_end", "first__rr_end_minus", "first__rr_max", "first__rr_mean",
+    "first__rr_min", "first__rr_per_min", "first__rr_recovery1", "first__spo2",
+    "first__spo2_auc", "first__spo2_baseline", "first__spo2_decrease_max", "first__spo2_end",
+    "first__spo2_lower_90_rate", "first__spo2_max", "first__spo2_mean", "first__spo2_min",
+    "first__spo2_per_min", "first__spo2_recovery1", "first__spo2_t10", "first__spo2_t2",
+    "first__spo2_t4", "first__spo2_t5", "first__spo2_t85", "first__spo2_t88",
+    "first__spo2_t89", "first__spo2_t90", "first__hf_power", "first__hfn",
+    "first__lf_power", "first__lfhf", "first__lfn", "first__rmssd",
+    "first__sdnn", "first__total_power", "first__ulf_peak", "first__ulf_power",
+    "first__vlf_peak", "first__vlf_power",
+]
+second = [
+    "second__diastolic_baseline", "second__diastolic_end", "second__distance_times_body_mass", "second__mets",
+    "second__systolic_baseline", "second__systolic_end", "second__walk_count", "second__walk_distance",
+    "second__walk_speed", "second__post_test_score", "second__hr_baseline", "second__hr_end",
+    "second__hr_max", "second__hr_mean_during_walk", "second__hr_min", "second__hr_recovery1",
+    "second__hr_tachycardia_count", "second__hr_tachycardia_rate", "second__hrvti", "second__rr_baseline",
+    "second__rr_end", "second__rr_end_minus", "second__rr_max", "second__rr_mean",
+    "second__rr_min", "second__rr_per_min", "second__rr_recovery1", "second__spo2_auc",
+    "second__spo2_baseline", "second__spo2_decrease_max", "second__spo2_end", "second__spo2_lower_90_rate",
+    "second__spo2_max", "second__spo2_mean", "second__spo2_min", "second__spo2_recovery1",
+    "second__spo2_t10", "second__spo2_t2", "second__spo2_t4", "second__spo2_t5",
+    "second__spo2_t85", "second__spo2_t88", "second__spo2_t90", "second__hf_power",
+    "second__hfn", "second__lf_power", "second__lfhf", "second__lfn",
+    "second__rmssd", "second__sdnn", "second__total_power", "second__ulf_peak",
+    "second__ulf_power", "second__vlf_peak", "second__vlf_power",
+]
+change = [
+    "change__diastolic_baseline", "change__diastolic_baseline_relative", "change__diastolic_end", "change__diastolic_end_relative",
+    "change__distance_times_body_mass", "change__distance_times_body_mass_relative", "change__mets", "change__mets_relative",
+    "change__systolic_baseline", "change__systolic_baseline_relative", "change__systolic_end", "change__systolic_end_relative",
+    "change__walk_count", "change__walk_count_relative", "change__walk_distance", "change__walk_distance_relative",
+    "change__walk_speed", "change__walk_speed_relative", "change__hr_baseline", "change__hr_baseline_relative",
+    "change__hr_end", "change__hr_end_relative", "change__hr_max", "change__hr_max_relative",
+    "change__hr_mean_during_walk", "change__hr_mean_during_walk_relative", "change__hr_min", "change__hr_min_relative",
+    "change__hr_recovery1", "change__hr_recovery1_relative", "change__hr_tachycardia_count", "change__hr_tachycardia_rate",
+    "change__hrvti", "change__hrvti_relative", "change__rr_baseline", "change__rr_baseline_relative",
+    "change__rr_end", "change__rr_end_relative", "change__rr_end_minus", "change__rr_max",
+    "change__rr_max_relative", "change__rr_mean", "change__rr_mean_relative", "change__rr_min",
+    "change__rr_min_relative", "change__rr_per_min", "change__rr_per_min_relative", "change__rr_recovery1",
+    "change__rr_recovery1_relative", "change__spo2_auc", "change__spo2_baseline", "change__spo2_end",
+    "change__spo2_mean", "change__spo2_min", "change__spo2_recovery1", "change__spo2_t10",
+    "change__spo2_t2", "change__spo2_t5", "change__spo2_t85", "change__spo2_t88",
+    "change__spo2_t90", "change__hf_power", "change__hf_power_relative", "change__hfn",
+    "change__hfn_relative", "change__lf_power", "change__lf_power_relative", "change__lfhf",
+    "change__lfhf_relative", "change__lfn", "change__lfn_relative", "change__rmssd",
+    "change__rmssd_relative", "change__sdnn", "change__sdnn_relative", "change__total_power",
+    "change__total_power_relative", "change__ulf_peak", "change__ulf_peak_relative", "change__ulf_power",
+    "change__ulf_power_relative", "change__vlf_peak", "change__vlf_peak_relative", "change__vlf_power",
+    "change__vlf_power_relative", "change__post_test_score_relative", "change__hr_min_minus_recovery1_relative",
+]
+
+[fixed_features]
+M1 = [
+    "lv_end_systolic_diameter", "lv_end_diastolic_volume", "activity_level", "renin_angiotensin_system_inhibitor",
+    "sacubitril_valsartan", "wall_motion_score_index", "lv_end_systolic_volume", "smoking_cessation_0_5_years",
+    "ticagrelor", "clopidogrel", "eq5d", "extensive_anterior_infarction",
+    "body_mass", "arni_use", "body_mass_index", "septal_thickness",
+]
+M2 = [
+    "first__hrvti", "first__rmssd", "first__hr_recovery1", "first__rr_min",
+    "first__lfhf", "first__lfn", "first__hfn", "first__diastolic_end",
+    "first__spo2_max", "first__hf_power", "first__total_power", "first__vlf_peak",
+    "first__ulf_peak", "first__spo2_t85", "first__spo2_t10", "first__spo2_t2",
+]
+M3 = [
+    "second__spo2_t2", "second__hfn", "second__lfhf", "second__lfn",
+    "second__spo2_auc", "second__post_test_score", "second__spo2_t5", "second__spo2_t4",
+    "second__spo2_min", "second__rr_recovery1", "second__spo2_decrease_max", "second__hr_min",
+    "second__ulf_peak", "second__vlf_peak", "second__spo2_lower_90_rate", "second__spo2_t90",
+]
+M4 = [
+    "lv_end_systolic_diameter", "lv_end_diastolic_volume", "activity_level", "first__hr_recovery1",
+    "lv_end_systolic_volume", "clopidogrel", "eq5d", "first__hrvti",
+    "renin_angiotensin_system_inhibitor", "sacubitril_valsartan", "arni_use", "diastolic_blood_pressure",
+    "first__diastolic_end", "first__rr_baseline", "septal_thickness", "first__vlf_peak",
+]
+M5 = [
+    "lv_end_systolic_diameter", "lv_end_diastolic_volume", "activity_level", "renin_angiotensin_system_inhibitor",
+    "sacubitril_valsartan", "smoking_cessation_0_5_years", "ticagrelor", "clopidogrel",
+    "extensive_anterior_infarction", "body_mass", "arni_use", "body_mass_index",
+    "septal_thickness", "second__post_test_score", "second__hr_min", "second__hrvti",
+]
+M6 = [
+    "first__hrvti", "first__rmssd", "first__hr_recovery1", "first__rr_min",
+    "first__lfhf", "second__spo2_t2", "second__hfn", "second__lfhf",
+    "second__lfn", "second__spo2_auc", "change__spo2_t2", "change__spo2_auc",
+    "change__sdnn_relative", "change__sdnn", "change__hrvti_relative", "change__hrvti",
+]
+M7 = [
+    "renin_angiotensin_system_inhibitor", "lv_end_diastolic_volume", "multivessel_pci_indicator", "activity_related_joint_pain",
+    "activity_level", "atrial_fibrillation", "second__spo2_auc", "change__spo2_auc",
+    "change__rmssd", "change__post_test_score_relative", "second__lfn", "change__hr_min_minus_recovery1_relative",
+    "change__hrvti", "change__sdnn", "change__diastolic_end", "second__rr_recovery1",
+]
+D1 = [
+    "lv_end_systolic_diameter", "lv_end_diastolic_volume", "activity_level", "renin_angiotensin_system_inhibitor",
+    "sacubitril_valsartan", "wall_motion_score_index", "lv_end_systolic_volume", "smoking_cessation_0_5_years",
+    "ticagrelor", "clopidogrel", "eq5d", "extensive_anterior_infarction",
+    "body_mass", "arni_use", "body_mass_index", "septal_thickness", "first__walk_distance",
+]
+D2 = [
+    "lv_end_systolic_diameter", "lv_end_diastolic_volume", "activity_level", "renin_angiotensin_system_inhibitor",
+    "sacubitril_valsartan", "wall_motion_score_index", "lv_end_systolic_volume", "smoking_cessation_0_5_years",
+    "ticagrelor", "clopidogrel", "eq5d", "extensive_anterior_infarction",
+    "body_mass", "arni_use", "body_mass_index", "septal_thickness", "first__walk_distance",
+    "second__walk_distance", "change__walk_distance",
+]
+
+[model_blocks]
+M1 = ["clinical"]
+M2 = ["first"]
+M3 = ["second"]
+M4 = ["clinical", "first"]
+M5 = ["clinical", "second"]
+M6 = ["first", "second", "change"]
+M7 = ["clinical", "first", "second", "change"]
+
+[tasks.fixed]
+endpoint = "primary"
+search = "fixed_settings"
+models = ["M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+pairs = [["M7", "M1"], ["M7", "M4"], ["M7", "M5"], ["M4", "M1"]]
+feature_sources = { M5 = "M1" }
+grouped_point_cv = true
+
+[tasks.fixed_tuned]
+endpoint = "primary"
+search = "fixed"
+models = ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "D1", "D2"]
+pairs = [["M4", "M1"], ["M7", "M1"], ["M7", "M4"], ["M7", "M5"], ["M7", "D1"], ["M7", "D2"]]
+
+[tasks.nested]
+endpoint = "primary"
+search = "nested"
+models = ["M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+pairs = [["M7", "M1"], ["M7", "M4"], ["M7", "M5"], ["M4", "M1"]]
+
+[tasks.secondary]
+endpoint = "secondary"
+search = "fixed"
+models = ["M1", "M7"]
+pairs = [["M7", "M1"]]
+
+[tasks.continuous]
+endpoint = "continuous"
+search = "regression"
+models = ["M1", "M7"]
+pairs = [["M7", "M1"]]

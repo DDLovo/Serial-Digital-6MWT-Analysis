@@ -1,7 +1,7 @@
 # DDL Serial 6MWT Analysis
 
 Research software for evaluating models that combine clinical information and serial
-six-minute walk tests. The repository contains source code, configuration, and tests.
+six-minute walk tests. Supply the analysis configuration from outside the repository.
 
 ## Analyses
 
@@ -10,7 +10,7 @@ six-minute walk tests. The repository contains source code, configuration, and t
 | `fixed` | Improvement of at least the primary LVEF threshold | Original fixed predictors and model-specific regularization for M1–M7. M5 uses the original clinical predictor list. |
 | `fixed_tuned` | Same primary outcome | Fixed predictors with estimator tuning inside the training folds. Includes the revised M5 and the D1 and D2 walking-distance comparators for paired intervals. |
 | `nested` | Same primary outcome | M1–M7 search their full modality-specific candidate pools. Feature screening, ranking, feature-count or quota selection, and estimator tuning are performed inside the validation design. |
-| `secondary` | Improvement of at least 5 LVEF percentage points in the supplied configuration | Fixed-feature classification for the configured M1 and M7 comparators. |
+| `secondary` | Improvement of at least 5 LVEF percentage points | Fixed-feature classification for the configured M1 and M7 comparators. |
 | `continuous` | Follow-up minus baseline LVEF in percentage points | Fixed-feature ridge regression, with the regularization parameter chosen by inner validation mean squared error. |
 
 The evaluation uses all input participants in every task. Missing predictor values
@@ -28,13 +28,13 @@ predictor counts, modal quotas, and estimators.
   a unique identifier, baseline and follow-up LVEF on a 0–100 scale, and the
   required predictors. The two walk measurements occupy distinct predictor
   blocks in the same row.
-- [analysis.toml](analysis.toml) holds the input schema, M1–M7 feature lists,
-  candidate blocks, thresholds, solver options, search ranges, seeds, fold counts,
-  parallelism and resampling counts. Predictor names are portable aliases.
-  Align your source columns to these aliases, or edit the configuration privately
-  to match your data dictionary. Supply encoded numeric predictors and derive
-  any change predictors using only measurements available at the intended
-  prediction time.
+- Pass a private TOML file with `--config`. The `data` table names the identifier
+  and outcome columns. The `feature_blocks`, `fixed_features`, and `model_blocks`
+  tables define the candidate pools and model inputs. Each entry in `tasks`
+  names its endpoint, search procedure, models, and paired comparisons.
+  Set run parameters in `thresholds`, `metrics`, `cv`, `bootstrap`, `execution`,
+  `preprocessing`, and `search`. Match predictor names to your CSV and derive
+  change predictors using measurements available at the intended prediction time.
 - Freeze the cohort and candidate lists before evaluating any models. Validate
   the missingness and timing of the outcome and predictors for your study. The
   program requires complete outcome measurements and unique identifiers.
@@ -42,7 +42,7 @@ predictor counts, modal quotas, and estimators.
 ## Running the analysis
 
 ```text
-serial-6mwt run --config analysis.toml --input PATH_TO_EXTERNAL_CSV --output PATH_TO_NEW_EXTERNAL_DIRECTORY
+serial-6mwt run --config PATH_TO_EXTERNAL_TOML --input PATH_TO_EXTERNAL_CSV --output PATH_TO_NEW_EXTERNAL_DIRECTORY
 ```
 
 Add `--task fixed`, `--task fixed_tuned`, `--task nested`, `--task secondary`,
@@ -82,7 +82,7 @@ normalized score scale.
 You can recalculate paired intervals using saved external tables.
 
 ```text
-serial-6mwt paired --config analysis.toml --task fixed_tuned --run-directory PATH_TO_EXTERNAL_FIXED_TUNED_OUTPUT --output PATH_TO_NEW_EXTERNAL_DIRECTORY
+serial-6mwt paired --config PATH_TO_EXTERNAL_TOML --task fixed_tuned --run-directory PATH_TO_EXTERNAL_FIXED_TUNED_OUTPUT --output PATH_TO_NEW_EXTERNAL_DIRECTORY
 ```
 
 The implementation uses grouped bootstrap splitting and the current
